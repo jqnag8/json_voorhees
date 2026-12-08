@@ -1,64 +1,82 @@
 import os
-from enum import Enum
 import requests
 
-API_KEY: str | None = os.environ.get("TMDB_API_KEY", None)
+# Configuración
+API_KEY: str | None = os.environ.get("TMDB_API_KEY")
+BASE_URL = "https://api.themoviedb.org/3"
 
 
-search_movie_url: str = "https://api.themoviedb.org/3/search/movie"  
-
-movie_title: str = input("Ingrese el nombre de la pelicula: ")
-
-params: dict = {"query": movie_title, "page": 1, "language": "en-US"}
-headers: dict = {"accept": "application/json", "Authorization": f"Bearer {API_KEY}"}
-
-response = requests.get(search_movie_url, headers=headers, params=params)
-response_json = requests.get(search_movie_url, headers=headers, params=params).json()
-
-list_id_results: list[int] = []
-
-for film in response_json["results"]:
-    list_id_results.append(film["id"])
-
-dict_results: dict = {}
-
-for id_film in list_id_results:
-    response = requests.get(
-        f"https://api.themoviedb.org/3/movie/{id_film}?append_to_response=credits&language=en-US",
-        headers=headers,
-    ).json()
-
-    nombre = response['original_title']
-    director: set = set()
-
-    for person in response['credits']['crew']: # Cambiar variable
-        if person['job'] == 'Director':
-            director.add(person['name'])
-
-    dict_results[id_film] = (nombre, director)
-
-    director = ', '.join(director)
-    print(f"{list_id_results.index(id_film)}. {nombre} - {director}")
-
-select_film = int(input("Seleccione una pelicula ingresando la posicion: "))
-film_selected = dict_results[list_id_results[select_film]]
-
-print(f"{film_selected[0]} - {', '.join(film_selected[1])}")
+def get_headers() -> dict[str, str]:
+    if not API_KEY:
+        raise RuntimeError("Falta configurar la variable de entorno TMDB_API_KEY.")
+    return {
+        "accept": "application/json",
+        "Authorization": f"Bearer {API_KEY}",
+    }
 
 
+def search_movie(movie_title: str, limit: int = 5) -> list[int]:
+    """Busca películas por título y devuelve una lista con sus IDs de TMDB."""
+    url = f"{BASE_URL}/search/movie"
+    params = {"query": movie_title, "page": 1, "language": "en-US"}
 
-#
+    response = requests.get(url, headers=get_headers(), params=params, timeout=10)
+    response.raise_for_status()
+    results = response.json().get("results", [])
 
-# Para ver los resultados completos
+    return [film["id"] for film in results[:limit]]
 
-# results = response["results"]
 
-# # Los resultados se encuentran en la prime clave 'results'
+def film_details(film_id: int) -> dict:
+    """Obtiene los detalles de una película en formato diccionario listo para JSON."""
+    url = f"{BASE_URL}/movie/{film_id}"
+    params = {"append_to_response": "credits", "language": "en-US"}
 
-# for res in results:
-#     print(res["title"])
-#
+    response = requests.get(url, headers=get_headers(), params=params, timeout=10)
+    response.raise_for_status()
+    data = response.json()
 
-# credits = response['credits']
-# # print(response.keys())
+    crew = data.get("credits", {}).get("crew", [])
+    directors = sorted({person["name"] for person in crew if person.get("job") == "Director"})
 
+    return {
+        "id": data["id"],
+        "title": data.get("original_title", ""),
+        "release_date": data.get("release_date", ""),
+        "directors": directors,
+    }
+
+
+def main() -> None:
+    movie_name = input("Ingrese el nombre de la película: ").strip()
+    if not movie_name:
+        print("Debe ingresar un nombre válido.")
+        return
+
+    id_list = search_movie(movie_name)
+    if not id_list:
+        print("No se encontraron resultados.")
+        return
+
+    films: list[dict] = [film_details(film_id) for film_id in id_list]
+
+    print("\nResultados encontrados:")
+    for pos, film in enumerate(films, start=1):
+        directors_str = ", ".join(film["directors"]) or "Desconocido"
+        print(f"{pos}. [ID: {film['id']}] {film['title']} - Dir: {directors_str}")
+
+    try:
+        select_pos = int(input("\nSeleccione una película ingresando la posición: "))
+        if select_pos < 1 or select_pos > len(films):
+            raise IndexError
+        film_selected = films[select_pos - 1]
+    except (ValueError, IndexError):
+        print("Posición inválida.")
+        return
+
+    directors_str = ", ".join(film_selected["directors"]) or "Desconocido"
+    print(f"\nSeleccionada: {film_selected['title']} - {directors_str}")
+
+
+if __name__ == "__main__":
+    main()
