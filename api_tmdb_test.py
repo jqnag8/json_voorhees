@@ -1,33 +1,64 @@
 import os
-
+from enum import Enum
 import requests
-
-# class APIKeyError(Exception):
-#     pass
-
 
 API_KEY: str | None = os.environ.get("TMDB_API_KEY", None)
 
-# if not API_KEY: # API_KEY validation
-#     raise APIKeyError("La API key no existe o no es válida")
+
+search_movie_url: str = "https://api.themoviedb.org/3/search/movie"  
+
+movie_title: str = input("Ingrese el nombre de la pelicula: ")
+
+params: dict = {"query": movie_title, "page": 1, "language": "en-US"}
+headers: dict = {"accept": "application/json", "Authorization": f"Bearer {API_KEY}"}
+
+response = requests.get(search_movie_url, headers=headers, params=params)
+response_json = requests.get(search_movie_url, headers=headers, params=params).json()
+
+list_id_results: list[int] = []
+
+for film in response_json["results"]:
+    list_id_results.append(film["id"])
+
+dict_results: dict = {}
+
+for id_film in list_id_results:
+    response = requests.get(
+        f"https://api.themoviedb.org/3/movie/{id_film}?append_to_response=credits&language=en-US",
+        headers=headers,
+    ).json()
+
+    nombre = response['original_title']
+    director: set = set()
+
+    for person in response['credits']['crew']: # Cambiar variable
+        if person['job'] == 'Director':
+            director.add(person['name'])
+
+    dict_results[id_film] = (nombre, director)
+
+    director = ', '.join(director)
+    print(f"{list_id_results.index(id_film)}. {nombre} - {director}")
+
+select_film = int(input("Seleccione una pelicula ingresando la posicion: "))
+film_selected = dict_results[list_id_results[select_film]]
+
+print(f"{film_selected[0]} - {', '.join(film_selected[1])}")
 
 
-search_movie_url = "https://api.themoviedb.org/3/search/movie"  # Como usar la url -> https://developer.themoviedb.org/reference/search-movie
 
-movie_title = input("Ingrese el nombre de la pelicula: ")
+#
 
-params = {"query": movie_title}
-headers = {"accept": "application/json", "Authorization": f"Bearer {API_KEY}"}
+# Para ver los resultados completos
 
-response = requests.get(
-    search_movie_url, headers=headers, params=params
-).json()  # el get retorna datos en formato json (ver header). Se usa .json() para que se decodifique
+# results = response["results"]
 
-# print(response) # Para ver los resultados completos
+# # Los resultados se encuentran en la prime clave 'results'
 
-results = response["results"]
+# for res in results:
+#     print(res["title"])
+#
 
-# Los resultados se encuentran en la prime clave 'results'
+# credits = response['credits']
+# # print(response.keys())
 
-for res in results:
-    print(res["title"])
