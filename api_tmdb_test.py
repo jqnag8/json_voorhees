@@ -37,7 +37,9 @@ def film_details(film_id: int) -> dict:
     data = response.json()
 
     crew = data.get("credits", {}).get("crew", [])
-    directors = sorted({person["name"] for person in crew if person.get("job") == "Director"})
+    directors = sorted(
+        {person["name"] for person in crew if person.get("job") == "Director"}
+    )
 
     return {
         "id": data["id"],
@@ -63,7 +65,9 @@ def main() -> None:
     print("\nResultados encontrados:")
     for pos, film in enumerate(films, start=1):
         directors_str = ", ".join(film["directors"]) or "Desconocido"
-        print(f"{pos}. [ID: {film['id']}] {film['title']} - Dir: {directors_str}")
+        print(
+            f"{pos}. [ID: {film['id']}] {film['title']} - Dir: {directors_str} - {film['release_date']}"
+        )
 
     try:
         select_pos = int(input("\nSeleccione una película ingresando la posición: "))
@@ -75,7 +79,7 @@ def main() -> None:
         return
 
     directors_str = ", ".join(film_selected["directors"]) or "Desconocido"
-    print(f"\nSeleccionada: {film_selected['title']} - {directors_str}")
+    print(f"\nSeleccionada: {film_selected['title']} - {directors_str} - {film_selected['release_date']}")
 
 
 if __name__ == "__main__":
