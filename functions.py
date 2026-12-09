@@ -1,12 +1,12 @@
-import os
 import requests
+import os
 
-# Configuración
-API_KEY: str | None = os.environ.get("TMDB_API_KEY")
 BASE_URL = "https://api.themoviedb.org/3"
+API_KEY: str | None = os.environ.get("TMDB_API_KEY")
 
 
 def get_headers() -> dict[str, str]:
+
     if not API_KEY:
         raise RuntimeError("Falta configurar la variable de entorno TMDB_API_KEY.")
     return {
