@@ -20,20 +20,27 @@ def show_films(title: Annotated[str | None, Query(max_length=50)] = None):
 
 @json_vorhees.post("/movie")
 def add_film(movie: Movie):
-    with open("servidor.json", "w") as f:
-        json.dump(jsonable_encoder(movie), f)
-
-    return movie
-
-
-@json_vorhees.delete("/movies")
-def delete_film(title: Annotated[str, Query(max_length=50)]):
-    with open("servidor.json", 'r+') as f:
+    with open("servidor.json", "r") as f:
         db = json.load(f)
-        updated_db = [m for m in db if m["title"].lower() != title.lower()]
+        db.append(jsonable_encoder(movie))
 
-        if len(updated_db) == len(db):
-            raise HTTPException(status_code=404, detail="Película no encontrada")
+    with open("servidor.json", "w") as f_1:
+        json.dump(db, f_1)
 
-        json.dump(updated_db, f)
-        return {"message": f"'{title}' eliminada correctamente"}
+    return {"message": 'Pelicula agregada correctamente'}
+
+
+@json_vorhees.delete("/movie")
+def delete_film(title: Annotated[str, Query(max_length=50)]):
+    with open("servidor.json", "r") as f:
+        db = json.load(f)
+
+    updated_db = [m for m in db if m["title"].lower() != title.lower()]
+
+    if len(updated_db) == len(db):
+        raise HTTPException(status_code=404, detail="Película no encontrada")
+
+    with open("servidor.json", "w") as f_1:
+        json.dump(updated_db, f_1)
+
+    return {"message": f"'{title}' eliminada correctamente"}
