@@ -2,9 +2,9 @@ from pydantic import BaseModel, Field
 
 
 class Movie(BaseModel):
-    movie_id: int
-    title: str = Field(gt=0, max_length=50)
-    director: list[str]
+    id: int
+    title: str = Field(min_length=1, max_length=50)
+    directors: list[str]
     release_date: str
 
 
