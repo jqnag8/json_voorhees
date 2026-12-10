@@ -16,8 +16,8 @@ La aplicación contempla controles de seguridad mediante **autenticación HTTP B
 
 ## 👥 Integrantes
 
-* **Integrante 1:** `<Nombre y Apellido>`
-* **Integrante 2:** `<Nombre y Apellido>`
+* **Integrante 1:** `Camila Maidana`
+* **Integrante 2:** `Joaquín Aguilera`
 
 ---
 
