@@ -35,15 +35,18 @@ def agregar(movie_id: int, titulo: str, directores: list[str], fecha: str) -> di
 
 
 def borrar(titulo: str) -> dict:
-    """DELETE /movie?title=... (la ruta del servidor esta en plural)."""
+    """DELETE /movie?title=... borra por titulo."""
     r = requests.delete(f"{SERVER}/movie", params={"title": titulo}, auth=AUTH, timeout=10)
     r.raise_for_status()
     return r.json()
 
 
 def linea(p: dict) -> str:
-    directores = ", ".join(p.get("directors", [])) or "Desconocido"
-    return (f"[{p['id']}] {p['title']} - {directores} - {p['release_date']} "
+    # Las peliculas del archivo usan "id" y "directors"; las agregadas por POST
+    # usan "movie_id" y "director" (nombres del schema del servidor).
+    movie_id = p.get("id", p.get("movie_id"))
+    directores = ", ".join(p.get("directors") or p.get("director") or []) or "Desconocido"
+    return (f"[{movie_id}] {p['title']} - {directores} - {p['release_date']} "
             f"| visto: {p.get('watched')} | puntaje TMDB: {p.get('vote_average')}")
 
 
