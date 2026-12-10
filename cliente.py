@@ -1,7 +1,26 @@
+import getpass
+
 import requests
 
 SERVER = "http://127.0.0.1:8000"   # Etapa 5: cambiar por la IP del servidor
-AUTH = ("admin", "1234")           # Etapa 4: usuario y clave de HTTP Basic
+
+_credenciales = None   # (usuario, clave): se piden la primera vez que hacen falta
+
+
+def credenciales() -> tuple[str, str]:
+    """Etapa 4: pide usuario y clave (HTTP Basic) una sola vez, para POST y DELETE."""
+    global _credenciales
+    if _credenciales is None:
+        usuario = input("Usuario: ").strip()
+        clave = getpass.getpass("Clave: ")   # no se ve lo que se escribe
+        _credenciales = (usuario, clave)
+    return _credenciales
+
+
+def olvidar_credenciales() -> None:
+    """Si el servidor las rechaza (401), se vuelven a pedir en el proximo intento."""
+    global _credenciales
+    _credenciales = None
 
 
 def mostrar_error(error: requests.HTTPError) -> None:
@@ -29,14 +48,14 @@ def agregar(movie_id: int, titulo: str, directores: list[str], fecha: str) -> di
         "director": directores,
         "release_date": fecha,
     }
-    r = requests.post(f"{SERVER}/movie", json=cuerpo, auth=AUTH, timeout=10)
+    r = requests.post(f"{SERVER}/movie", json=cuerpo, auth=credenciales(), timeout=10)
     r.raise_for_status()
     return r.json()
 
 
 def borrar(titulo: str) -> dict:
     """DELETE /movie?title=... borra por titulo."""
-    r = requests.delete(f"{SERVER}/movie", params={"title": titulo}, auth=AUTH, timeout=10)
+    r = requests.delete(f"{SERVER}/movie", params={"title": titulo}, auth=credenciales(), timeout=10)
     r.raise_for_status()
     return r.json()
 
@@ -80,6 +99,9 @@ def main() -> None:
         except ValueError:
             print("Dato invalido: revise lo que ingreso.")
         except requests.HTTPError as error:
+            if error.response.status_code == 401:
+                olvidar_credenciales()
+                print("Usuario o clave incorrectos.")
             mostrar_error(error)
         except requests.RequestException as error:
             print("No se pudo conectar con el servidor:", error)
