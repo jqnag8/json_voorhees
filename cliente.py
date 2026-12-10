@@ -9,7 +9,7 @@ SERVER_URL = f"http://{SERVER_IP}:{SERVER_PORT}"
 
 # Credenciales para HTTP Basic Auth (Etapa 4)
 API_USER = os.environ.get("API_USER", "admin")
-API_PASS = os.environ.get("API_PASS", "jason13")
+API_PASS = os.environ.get("API_PASS", "1234")
 AUTH = (API_USER, API_PASS)
 
 
@@ -28,7 +28,7 @@ def print_movies(movies: list[dict]) -> None:
 
 
 def list_all_movies() -> None:
-    response = requests.get(f"{SERVER_URL}/movies", timeout=10)
+    response = requests.get(f"{SERVER_URL}/movie", timeout=10)
     response.raise_for_status()
     print_movies(response.json())
 
@@ -40,7 +40,7 @@ def search_in_server() -> None:
         return
 
     response = requests.get(
-        f"{SERVER_URL}/movies",
+        f"{SERVER_URL}/movie",
         params={"title": title},
         timeout=10,
     )
@@ -72,7 +72,7 @@ def add_movie_from_tmdb() -> None:
         return
 
     response = requests.post(
-        f"{SERVER_URL}/movies",
+        f"{SERVER_URL}/movie",
         json=film_selected,
         auth=AUTH,
         timeout=10,
@@ -95,7 +95,7 @@ def update_movie() -> None:
         return
 
     # Primero obtenemos los datos actuales para conservar el ID y campos sin cambios
-    res_get = requests.get(f"{SERVER_URL}/movies", params={"title": title}, timeout=10)
+    res_get = requests.get(f"{SERVER_URL}/movie", params={"title": title}, timeout=10)
     res_get.raise_for_status()
     matches = [m for m in res_get.json() if m["title"].lower() == title.lower()]
 
@@ -129,7 +129,7 @@ def update_movie() -> None:
     }
 
     response = requests.put(
-        f"{SERVER_URL}/movies",
+        f"{SERVER_URL}/movie",
         params={"title": title},
         json=updated_payload,
         auth=AUTH,
@@ -151,7 +151,7 @@ def delete_movie() -> None:
         return
 
     response = requests.delete(
-        f"{SERVER_URL}/movies",
+        f"{SERVER_URL}/movie",
         params={"title": title},
         auth=AUTH,
         timeout=10,
@@ -171,7 +171,7 @@ def test_security_and_rate_limit() -> None:
     """Ejecuta pruebas automáticas de Etapa 4 (401 sin auth y 429 rate limit)."""
     print("\n--- Prueba 1: DELETE sin credenciales (esperado: 401) ---")
     r_unauth = requests.delete(
-        f"{SERVER_URL}/movies",
+        f"{SERVER_URL}/movie",
         params={"title": "Friday the 13th"},
         timeout=10,
     )
@@ -179,7 +179,7 @@ def test_security_and_rate_limit() -> None:
 
     print("\n--- Prueba 2: Ráfaga de 8 GET seguidos (esperado: 429) ---")
     for i in range(1, 9):
-        r_burst = requests.get(f"{SERVER_URL}/movies", timeout=10)
+        r_burst = requests.get(f"{SERVER_URL}/movie", timeout=10)
         print(f"Petición {i}: HTTP {r_burst.status_code}")
 
 
